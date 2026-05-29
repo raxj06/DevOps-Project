@@ -24,15 +24,17 @@ jobs:
                       mkdir -p /home/ubuntu/ibl-prod-app
                       cd /home/ubuntu/ibl-prod-app
 
-                      # 2. Synchronize your repository files to the server
-                      # We initialize a clean tracking point directly on the instance
+                      # 2. Synchronize your repository files securely around existing files
                       if [ ! -d ".git" ]; then
-                        git clone https://github.com/your-username/your-repo-name.git .
-                      else
-                        git fetch --all
-                        git reset --hard origin/main
+                      echo "Initializing new Git repository context on EC2..."
+                      git init
+                      # IMPORTANT: Change this URL to point to your actual GitHub repo path!
+                      git remote add origin https://github.com/raxj06/DevOps-Project.git
                       fi
 
+                      # Fetch updates and force reset over the active deployment directory
+                      git fetch --all
+                      git reset --hard origin/main
+
                       # 3. Fire up the production container layer using the multi-file override pattern
-                      # Note: .env.production sits natively on this server filesystem, created once by the CTO
                       docker compose -f compose.yaml -f compose.staging.yaml --env-file .env.production up -d --build
