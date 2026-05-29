@@ -1,0 +1,38 @@
+name: Production Deployment Pipeline
+
+on:
+    push:
+        branches:
+            - main # Triggers automatically whenever you push or merge into main
+
+jobs:
+    deploy-to-ec2:
+        runs-on: ubuntu-latest
+        steps:
+            - name: Checkout Repository Code
+              uses: actions/checkout@v4
+
+            # Connects securely to your EC2 instance and runs deployment commands
+            - name: Deploy via SSH Remote Commands
+              uses: appleboy/ssh-action@v1.0.3
+              with:
+                  host: ${{ secrets.PROD_SERVER_IP }}
+                  username: ubuntu # Default user for Ubuntu EC2 instances
+                  key: ${{ secrets.PROD_SSH_PRIVATE_KEY }}
+                  script: |
+                      # 1. Create the application directory if it doesn't exist
+                      mkdir -p /home/ubuntu/ibl-prod-app
+                      cd /home/ubuntu/ibl-prod-app
+
+                      # 2. Synchronize your repository files to the server
+                      # We initialize a clean tracking point directly on the instance
+                      if [ ! -d ".git" ]; then
+                        git clone https://github.com/your-username/your-repo-name.git .
+                      else
+                        git fetch --all
+                        git reset --hard origin/main
+                      fi
+
+                      # 3. Fire up the production container layer using the multi-file override pattern
+                      # Note: .env.production sits natively on this server filesystem, created once by the CTO
+                      docker compose -f compose.yaml -f compose.staging.yaml --env-file .env.production up -d --build

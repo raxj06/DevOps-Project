@@ -1,0 +1,33 @@
+services:
+  ibl-backend:
+    build: .
+    container_name: ibl-api-service
+    networks:
+      - ibl-secure-net
+    environment:
+      - NODE_ENV=${APP_ENV}
+      - PORT=3000
+      - DB_HOST=${DATABASE_HOST}
+      - DB_USER=${DATABASE_USER}
+      - DB_PASSWORD=${DATABASE_PASSWORD}
+      - DB_NAME=${DATABASE_NAME}
+      - DB_PORT=${DATABASE_PORT}
+
+  ibl-database:
+    image: postgres:16-alpine
+    container_name: ibl-db-service
+    networks:
+      - ibl-secure-net
+    environment:
+      - POSTGRES_DB=${DATABASE_NAME}
+      - POSTGRES_USER=${DATABASE_USER}
+      - POSTGRES_PASSWORD=${DATABASE_PASSWORD}
+    volumes:
+      - ibl-db-data:/var/lib/postgresql/data
+
+networks:
+  ibl-secure-net:
+    driver: bridge
+
+volumes:
+  ibl-db-data:
